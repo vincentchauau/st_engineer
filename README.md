@@ -7,7 +7,7 @@ Two parts, both in Python:
 | Agent harness for an operations assistant | 4 | `harness/` |
 | Aircraft MRO unscheduled-removal model (synthetic data) | 5 (senior only) | `mro/` |
 
-Requirements: [SPEC.md](SPEC.md). Public dataset: [vincentchauau/st-engineer-ai-test-data](https://huggingface.co/datasets/vincentchauau/st-engineer-ai-test-data).
+Requirements: [SPEC.md](SPEC.md). Slides: [slides/st_engineer_slides.pptx](slides/st_engineer_slides.pptx) (rebuild with `python slides/build_deck.py`). Public dataset: [vincentchauau/st-engineer-ai-test-data](https://huggingface.co/datasets/vincentchauau/st-engineer-ai-test-data).
 
 ## Setup
 
