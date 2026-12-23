@@ -213,7 +213,7 @@ def build() -> Path:
     factors = ", ".join(f"{f['feature']} ({f['log_odds_contribution']:+.2f})" for f in ex["top_factors"])
     _bullets(slide, [
         f"Example (logistic, exact): {ex['component_id']} at cycle {ex['cycle']}, risk {ex['risk_score']:.3f}. Main factors: {factors}",
-        "Gradient boosting: global permutation importance (no per-row explanation)",
+        "Gradient boosting: per-prediction SHAP values, plus global permutation importance",
         "New component with no history: trend features are missing, imputed with the train median; the missing indicator tells the model",
         "Unseen component type: all-zero category columns; covered by a unit test",
         "Drift: weekly PSI per feature (watch ≥ 0.10, alert ≥ 0.25); persistent alerts trigger a retraining review",
