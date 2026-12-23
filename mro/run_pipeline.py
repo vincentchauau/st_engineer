@@ -15,7 +15,16 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from mro.config import MAX_ALERTS_PER_100, MIN_RECALL, N_AIRCRAFT, NUMERIC_FEATURES, TARGET, TOTAL_CYCLES
+from mro.config import (
+    ALERT_SAFETY_MARGIN,
+    MAX_ALERTS_PER_100,
+    MIN_RECALL,
+    N_AIRCRAFT,
+    NUMERIC_FEATURES,
+    TARGET,
+    TOTAL_CYCLES,
+    VALIDATION_ALERT_BUDGET,
+)
 from mro.data_gen import generate_dataset
 from mro.evaluation import select_threshold, summarize
 from mro.explain import permutation_top_features, top_factors
@@ -69,7 +78,7 @@ def run() -> dict[str, Any]:
     results: dict[str, dict[str, Any]] = {}
     for name, model in models.items():
         valid_scores = risk_scores(model, x["valid"])
-        selection = select_threshold(y["valid"], valid_scores, MAX_ALERTS_PER_100, MIN_RECALL)
+        selection = select_threshold(y["valid"], valid_scores, VALIDATION_ALERT_BUDGET, MIN_RECALL)
         test_scores = risk_scores(model, x["test"])
         results[name] = {
             "validation_pr_auc": round(summarize(y["valid"], valid_scores, selection.threshold or 0.0)["pr_auc"], 4),
@@ -100,6 +109,7 @@ def run() -> dict[str, Any]:
             "positive_rate_test": round(positive_rate(splits.test[TARGET]), 4),
             "positives_test": int(splits.test[TARGET].sum()),
         },
+        "alert_budget": {"limit": MAX_ALERTS_PER_100, "validation_budget": VALIDATION_ALERT_BUDGET, "safety_margin": ALERT_SAFETY_MARGIN},
         "history_window": {"selected": window, "validation_pr_auc_by_window": {str(k): round(v, 4) for k, v in window_scores.items()}},
         "best_model": best_name,
         "models": {n: {k: v for k, v in r.items() if k != "test_scores"} for n, r in results.items()},

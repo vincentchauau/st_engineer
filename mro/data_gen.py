@@ -59,16 +59,27 @@ def _simulate_slot(rng: np.random.Generator, aircraft_id: str, slot: int,
     return rows
 
 
+CATEGORICAL_COLUMNS = ("aircraft_id", "component_id", "component_type", "dominant_fault_type")
+
+
 def generate_dataset(n_aircraft: int = 150, total_cycles: int = 4000,
                      seed: int = DEFAULT_SEED) -> pd.DataFrame:
-    """Return one row per component snapshot with label `removal_30c`."""
+    """Return one row per component snapshot with label `removal_30c`.
+
+    Frames are built per aircraft slot and string columns use the category dtype,
+    which keeps memory low for large fleets.
+    """
     rng = np.random.default_rng(seed)
-    rows: list[dict] = []
+    pieces: list[pd.DataFrame] = []
     for index in range(n_aircraft):
         aircraft_id = f"AC{index:03d}"
         for slot, comp_type in enumerate(COMPONENT_TYPES):
-            rows.extend(_simulate_slot(rng, aircraft_id, slot, total_cycles, comp_type))
-    frame = pd.DataFrame(rows)
+            rows = _simulate_slot(rng, aircraft_id, slot, total_cycles, comp_type)
+            pieces.append(pd.DataFrame(rows))
+    frame = pd.concat(pieces, ignore_index=True)
+    del pieces
+    for column in CATEGORICAL_COLUMNS:
+        frame[column] = frame[column].astype("category")
     cycles_to_removal = frame["_removal_cycle"] - frame["cycle"]
     frame["removal_30c"] = ((cycles_to_removal > 0) & (cycles_to_removal <= LABEL_HORIZON)).astype(int)
     frame = frame.drop(columns=["_removal_cycle"])

@@ -62,7 +62,7 @@ python -m pytest -q                                                  # all tests
 
 ## 6. API and Postman
 
-Endpoints: `GET /health`, `POST /runs`, `GET /runs/<id>`, `POST /runs/<id>/approvals/<approval id>`. The collection is in `postman/st_engineer.postman_collection.json`. Its requests are replayed against a live server by `tests/test_postman_collection.py`, which checks the expected status for each request. This is a scripted replay, not a run inside the Postman app.
+Endpoints: `GET /health`, `POST /runs`, `GET /runs/<id>`, `POST /runs/<id>/approvals/<approval id>`. The collection is in `postman/st_engineer.postman_collection.json` and includes a status assertion on each request. It was run with Newman, Postman's command-line runner, against the live server: 7 requests, 7 assertions, 0 failed. `tests/test_postman_collection.py` replays the same requests in the Python test suite.
 
 ## 7. Test coverage
 

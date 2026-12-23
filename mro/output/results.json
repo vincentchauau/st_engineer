@@ -13,6 +13,11 @@
     "positive_rate_test": 0.0165,
     "positives_test": 1060
   },
+  "alert_budget": {
+    "limit": 5.0,
+    "validation_budget": 4.5,
+    "safety_margin": 0.5
+  },
   "history_window": {
     "selected": 10,
     "validation_pr_auc_by_window": {
@@ -26,33 +31,33 @@
     "logistic_regression": {
       "validation_pr_auc": 0.6396,
       "threshold_selection": {
-        "threshold": 0.6567311780794923,
-        "recall_valid": 0.9715909090909091,
-        "alerts_per_100_valid": 4.900711644240032,
+        "threshold": 0.7533444467985265,
+        "recall_valid": 0.9564393939393939,
+        "alerts_per_100_valid": 4.400385344479319,
         "meets_constraints": true
       },
       "test": {
         "pr_auc": 0.6190612105700866,
         "roc_auc": 0.9916555267731506,
-        "recall": 0.980188679245283,
-        "alerts_per_100": 5.018411198980781,
-        "threshold": 0.6567311780794923
+        "recall": 0.9575471698113207,
+        "alerts_per_100": 4.519677454438109,
+        "threshold": 0.7533444467985265
       }
     },
     "gradient_boosting": {
       "validation_pr_auc": 0.6263,
       "threshold_selection": {
-        "threshold": 0.2819547440731156,
-        "recall_valid": 0.96875,
-        "alerts_per_100_valid": 4.900711644240032,
+        "threshold": 0.4676868561379413,
+        "recall_valid": 0.9507575757575758,
+        "alerts_per_100_valid": 4.400385344479319,
         "meets_constraints": true
       },
       "test": {
         "pr_auc": 0.6132142389932578,
         "roc_auc": 0.9910950299234679,
-        "recall": 0.9669811320754716,
-        "alerts_per_100": 4.9919985084598295,
-        "threshold": 0.2819547440731156
+        "recall": 0.9462264150943396,
+        "alerts_per_100": 4.421795130742818,
+        "threshold": 0.4676868561379413
       }
     }
   },

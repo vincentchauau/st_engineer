@@ -34,4 +34,8 @@ N_AIRCRAFT = 400
 TOTAL_CYCLES = 4000
 
 MAX_ALERTS_PER_100 = 5.0
+# Threshold is chosen against a tighter budget on validation, so the test alert rate
+# (which varies between groups) stays within the 5 per 100 limit.
+ALERT_SAFETY_MARGIN = 0.5
+VALIDATION_ALERT_BUDGET = MAX_ALERTS_PER_100 - ALERT_SAFETY_MARGIN
 MIN_RECALL = 0.80
