@@ -1,0 +1,247 @@
+{
+  "data": {
+    "rows": 429074,
+    "aircraft": 400,
+    "components": 5084,
+    "positive_rate_all": 0.0163,
+    "rows_train": 300353,
+    "rows_valid": 64358,
+    "rows_test": 64363,
+    "aircraft_train": 280,
+    "aircraft_valid": 60,
+    "aircraft_test": 60,
+    "positive_rate_test": 0.0165,
+    "positives_test": 1060
+  },
+  "history_window": {
+    "selected": 10,
+    "validation_pr_auc_by_window": {
+      "3": 0.5305,
+      "6": 0.5848,
+      "10": 0.6396
+    }
+  },
+  "best_model": "logistic_regression",
+  "models": {
+    "logistic_regression": {
+      "validation_pr_auc": 0.6396,
+      "threshold_selection": {
+        "threshold": 0.6567311780794923,
+        "recall_valid": 0.9715909090909091,
+        "alerts_per_100_valid": 4.900711644240032,
+        "meets_constraints": true
+      },
+      "test": {
+        "pr_auc": 0.6190612105700866,
+        "roc_auc": 0.9916555267731506,
+        "recall": 0.980188679245283,
+        "alerts_per_100": 5.018411198980781,
+        "threshold": 0.6567311780794923
+      }
+    },
+    "gradient_boosting": {
+      "validation_pr_auc": 0.6263,
+      "threshold_selection": {
+        "threshold": 0.2819547440731156,
+        "recall_valid": 0.96875,
+        "alerts_per_100_valid": 4.900711644240032,
+        "meets_constraints": true
+      },
+      "test": {
+        "pr_auc": 0.6132142389932578,
+        "roc_auc": 0.9910950299234679,
+        "recall": 0.9669811320754716,
+        "alerts_per_100": 4.9919985084598295,
+        "threshold": 0.2819547440731156
+      }
+    }
+  },
+  "examples": [
+    {
+      "component_id": "AC330-HYD2-g0",
+      "aircraft_id": "AC330",
+      "cycle": 975,
+      "risk_score": 0.9996,
+      "flagged": true,
+      "actual_removal_30c": 0,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 21.594
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 4.394
+        },
+        {
+          "feature": "vibration_rms",
+          "log_odds_contribution": 2.793
+        }
+      ]
+    },
+    {
+      "component_id": "AC261-HYD2-g0",
+      "aircraft_id": "AC261",
+      "cycle": 1365,
+      "risk_score": 0.9995,
+      "flagged": true,
+      "actual_removal_30c": 1,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 21.594
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 4.881
+        },
+        {
+          "feature": "vibration_rms",
+          "log_odds_contribution": 3.174
+        }
+      ]
+    },
+    {
+      "component_id": "AC110-FUE0-g1",
+      "aircraft_id": "AC110",
+      "cycle": 2501,
+      "risk_score": 0.9995,
+      "flagged": true,
+      "actual_removal_30c": 1,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 21.594
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 4.881
+        },
+        {
+          "feature": "vibration_rms",
+          "log_odds_contribution": 3.206
+        }
+      ]
+    },
+    {
+      "component_id": "AC330-HYD2-g0",
+      "aircraft_id": "AC330",
+      "cycle": 1035,
+      "risk_score": 0.9994,
+      "flagged": true,
+      "actual_removal_30c": 1,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 21.594
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 4.338
+        },
+        {
+          "feature": "vibration_rms",
+          "log_odds_contribution": 2.799
+        }
+      ]
+    },
+    {
+      "component_id": "AC175-BLE3-g2",
+      "aircraft_id": "AC175",
+      "cycle": 3335,
+      "risk_score": 0.9994,
+      "flagged": true,
+      "actual_removal_30c": 1,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 21.594
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 4.881
+        },
+        {
+          "feature": "vibration_rms",
+          "log_odds_contribution": 2.806
+        }
+      ]
+    }
+  ],
+  "global_importance_gradient_boosting": [
+    {
+      "feature": "vibration_mean_past",
+      "pr_auc_drop": 0.5503
+    },
+    {
+      "feature": "cycles_since_install",
+      "pr_auc_drop": 0.2198
+    },
+    {
+      "feature": "egt_margin",
+      "pr_auc_drop": 0.1418
+    },
+    {
+      "feature": "vibration_rms",
+      "pr_auc_drop": 0.0526
+    },
+    {
+      "feature": "fault_count_30c",
+      "pr_auc_drop": 0.0131
+    },
+    {
+      "feature": "egt_margin_trend",
+      "pr_auc_drop": 0.0113
+    },
+    {
+      "feature": "days_since_maint",
+      "pr_auc_drop": 0.008
+    },
+    {
+      "feature": "oil_pressure_dev",
+      "pr_auc_drop": 0.008
+    }
+  ],
+  "drift_test_vs_train": {
+    "cycles_since_install": {
+      "psi": 0.0007,
+      "status": "stable"
+    },
+    "vibration_rms": {
+      "psi": 0.0003,
+      "status": "stable"
+    },
+    "egt_margin": {
+      "psi": 0.0001,
+      "status": "stable"
+    },
+    "oil_pressure_dev": {
+      "psi": 0.0001,
+      "status": "stable"
+    },
+    "fault_count_30c": {
+      "psi": 0.0001,
+      "status": "stable"
+    },
+    "days_since_maint": {
+      "psi": 0.0002,
+      "status": "stable"
+    },
+    "vibration_rms_trend": {
+      "psi": 0.0001,
+      "status": "stable"
+    },
+    "egt_margin_trend": {
+      "psi": 0.0002,
+      "status": "stable"
+    },
+    "fault_count_trend": {
+      "psi": 0.0,
+      "status": "stable"
+    },
+    "vibration_mean_past": {
+      "psi": 0.0004,
+      "status": "stable"
+    }
+  }
+}

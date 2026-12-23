@@ -1,0 +1,79 @@
+{
+  "info": {
+    "name": "st_engineer - Agent Harness",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "runId", "value": "" },
+    { "key": "approvalId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Create run (search only)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "content-type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"objective\": \"How do I fix payments latency?\"}" },
+        "url": "{{baseUrl}}/runs"
+      }
+    },
+    {
+      "name": "Create run (requires approval)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('runId', body.data.id);",
+              "pm.collectionVariables.set('approvalId', body.data.pendingApproval ? body.data.pendingApproval.id : '');"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "content-type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"objective\": \"Raise a critical incident: payments outage, checkout failing\"}" },
+        "url": "{{baseUrl}}/runs"
+      }
+    },
+    {
+      "name": "Get run",
+      "request": { "method": "GET", "url": "{{baseUrl}}/runs/{{runId}}" }
+    },
+    {
+      "name": "Approve create_incident",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "content-type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"decision\": \"approve\"}" },
+        "url": "{{baseUrl}}/runs/{{runId}}/approvals/{{approvalId}}"
+      }
+    },
+    {
+      "name": "Reject create_incident",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "content-type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"decision\": \"reject\"}" },
+        "url": "{{baseUrl}}/runs/{{runId}}/approvals/{{approvalId}}"
+      }
+    },
+    {
+      "name": "Invalid objective (expect 400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "content-type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"objective\": \"\"}" },
+        "url": "{{baseUrl}}/runs"
+      }
+    }
+  ]
+}

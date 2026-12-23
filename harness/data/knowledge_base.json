@@ -1,0 +1,22 @@
+[
+  {
+    "id": "KB-001",
+    "title": "Payments service runbook",
+    "content": "If payments latency exceeds 2s, check the payments-db replica lag and restart the payments worker pool. Escalate to on-call if errors persist for 10 minutes."
+  },
+  {
+    "id": "KB-002",
+    "title": "Incident severity guide",
+    "content": "critical: full outage or data loss. high: major feature unavailable for many users. medium: degraded performance. low: cosmetic or single-user issue."
+  },
+  {
+    "id": "KB-003",
+    "title": "Auth service troubleshooting",
+    "content": "Login failures usually come from expired signing keys or an overloaded token cache. Rotate keys through the secrets manager and flush the token cache."
+  },
+  {
+    "id": "KB-004",
+    "title": "Database failover procedure",
+    "content": "When the primary database is unreachable, promote the standby, update the connection string in the config service, and open an incident with severity high."
+  }
+]

@@ -1,0 +1,6 @@
+# Harness (section 4) uses only the Python standard library.
+# Section 5 (MRO proof of concept) and the test suite need:
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+pytest>=8.0

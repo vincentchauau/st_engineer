@@ -1,0 +1,6 @@
+{
+  "api-gateway": { "status": "operational", "updatedAt": "2026-12-23T08:00:00Z" },
+  "payments": { "status": "degraded", "updatedAt": "2026-12-23T08:05:00Z" },
+  "auth": { "status": "operational", "updatedAt": "2026-12-23T07:55:00Z" },
+  "database": { "status": "outage", "updatedAt": "2026-12-23T08:10:00Z" }
+}
