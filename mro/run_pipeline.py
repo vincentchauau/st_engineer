@@ -27,7 +27,7 @@ from mro.config import (
 )
 from mro.data_gen import generate_dataset
 from mro.evaluation import select_threshold, summarize
-from mro.explain import permutation_top_features, top_factors
+from mro.explain import permutation_top_features, shap_top_factors, top_factors
 from mro.features import HISTORY_WINDOW_CANDIDATES, add_history_features
 from mro.models import build_logistic, build_gradient_boosting, risk_scores
 from mro.monitoring import drift_report
@@ -117,6 +117,11 @@ def run() -> dict[str, Any]:
                                     results["logistic_regression"]["test_scores"],
                                     results["logistic_regression"]["threshold_selection"]["threshold"],
                                     prep.feature_names),
+        "examples_gradient_boosting": _example_shap_alerts(
+            models["gradient_boosting"], splits.test, x["test"],
+            results["gradient_boosting"]["test_scores"],
+            results["gradient_boosting"]["threshold_selection"]["threshold"],
+            prep.feature_names),
         "global_importance_gradient_boosting": permutation_top_features(
             models["gradient_boosting"], x["valid"], y["valid"], prep.feature_names),
         "drift_test_vs_train": drift_report(splits.train, splits.test, NUMERIC_FEATURES),
@@ -143,6 +148,26 @@ def _example_alerts(model: Any, test: pd.DataFrame, x_test: np.ndarray,
             "top_factors": [{"feature": f, "log_odds_contribution": round(c, 3)} for f, c in factors],
         })
     return examples
+
+
+def _example_shap_alerts(model: Any, test: pd.DataFrame, x_test: np.ndarray,
+                         scores: np.ndarray, threshold: float | None,
+                         feature_names: tuple[str, ...], n: int = 5) -> list[dict[str, Any]]:
+    """Top-scoring test rows explained with SHAP (gradient boosting)."""
+    order = np.argsort(scores)[::-1][:n]
+    factors = shap_top_factors(model, x_test[order], feature_names)
+    return [
+        {
+            "component_id": str(test.iloc[index]["component_id"]),
+            "aircraft_id": str(test.iloc[index]["aircraft_id"]),
+            "cycle": int(test.iloc[index]["cycle"]),
+            "risk_score": round(float(scores[index]), 4),
+            "flagged": bool(scores[index] >= (threshold or 0.0)),
+            "actual_removal_30c": int(test.iloc[index][TARGET]),
+            "top_factors": [{"feature": f, "log_odds_contribution": round(c, 3)} for f, c in row],
+        }
+        for index, row in zip(order, factors)
+    ]
 
 
 def _write_outputs(summary: dict[str, Any], results: dict[str, dict[str, Any]], best_name: str) -> None:

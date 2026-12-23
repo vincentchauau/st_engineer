@@ -173,6 +173,118 @@
       ]
     }
   ],
+  "examples_gradient_boosting": [
+    {
+      "component_id": "AC063-FUE0-g1",
+      "aircraft_id": "AC063",
+      "cycle": 2506,
+      "risk_score": 0.9984,
+      "flagged": true,
+      "actual_removal_30c": 1,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 13.181
+        },
+        {
+          "feature": "cycles_since_install",
+          "log_odds_contribution": 1.988
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 1.86
+        }
+      ]
+    },
+    {
+      "component_id": "AC110-FUE0-g1",
+      "aircraft_id": "AC110",
+      "cycle": 2501,
+      "risk_score": 0.9976,
+      "flagged": true,
+      "actual_removal_30c": 1,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 12.75
+        },
+        {
+          "feature": "cycles_since_install",
+          "log_odds_contribution": 1.856
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 1.745
+        }
+      ]
+    },
+    {
+      "component_id": "AC288-APU1-g1",
+      "aircraft_id": "AC288",
+      "cycle": 2369,
+      "risk_score": 0.9973,
+      "flagged": true,
+      "actual_removal_30c": 1,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 13.027
+        },
+        {
+          "feature": "cycles_since_install",
+          "log_odds_contribution": 1.988
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 1.016
+        }
+      ]
+    },
+    {
+      "component_id": "AC330-HYD2-g0",
+      "aircraft_id": "AC330",
+      "cycle": 1035,
+      "risk_score": 0.9972,
+      "flagged": true,
+      "actual_removal_30c": 1,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 13.025
+        },
+        {
+          "feature": "cycles_since_install",
+          "log_odds_contribution": 1.802
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 1.193
+        }
+      ]
+    },
+    {
+      "component_id": "AC175-BLE3-g2",
+      "aircraft_id": "AC175",
+      "cycle": 3335,
+      "risk_score": 0.9972,
+      "flagged": true,
+      "actual_removal_30c": 1,
+      "top_factors": [
+        {
+          "feature": "vibration_mean_past",
+          "log_odds_contribution": 12.499
+        },
+        {
+          "feature": "cycles_since_install",
+          "log_odds_contribution": 1.975
+        },
+        {
+          "feature": "egt_margin",
+          "log_odds_contribution": 1.896
+        }
+      ]
+    }
+  ],
   "global_importance_gradient_boosting": [
     {
       "feature": "vibration_mean_past",

@@ -41,3 +41,21 @@ def permutation_top_features(model: object, x: np.ndarray, y: np.ndarray,
         {"feature": feature_names[i], "pr_auc_drop": round(float(result.importances_mean[i]), 4)}
         for i in order
     ]
+
+
+def shap_top_factors(model: object, rows: np.ndarray, feature_names: tuple[str, ...],
+                     k: int = 3) -> list[list[tuple[str, float]]]:
+    """Per-row explanations for tree models via SHAP (TreeExplainer).
+
+    Returns, for each row, the k features that push the risk up most, with their
+    contribution in log-odds, the same scale as the logistic explanation.
+    """
+    import shap
+
+    explainer = shap.TreeExplainer(model)
+    values = np.asarray(explainer.shap_values(rows))
+    result = []
+    for row_values in values:
+        order = np.argsort(row_values)[::-1][:k]
+        result.append([(feature_names[i], float(row_values[i])) for i in order])
+    return result

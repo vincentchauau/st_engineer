@@ -80,6 +80,13 @@ def render_report(summary: dict[str, Any], results: dict[str, dict[str, Any]], b
             f"- `{ex['component_id']}` ({ex['aircraft_id']}) at cycle {ex['cycle']}: risk {ex['risk_score']:.3f}, "
             f"flagged={ex['flagged']}, actual removal within 30 cycles={bool(ex['actual_removal_30c'])}. Main factors: {factors}."
         )
+    lines += ["", "### Per-prediction (gradient boosting, SHAP, test set)", ""]
+    for ex in summary["examples_gradient_boosting"]:
+        factors = ", ".join(f"{f['feature']} ({f['log_odds_contribution']:+.2f})" for f in ex["top_factors"])
+        lines.append(
+            f"- `{ex['component_id']}` ({ex['aircraft_id']}) at cycle {ex['cycle']}: risk {ex['risk_score']:.3f}, "
+            f"flagged={ex['flagged']}, actual removal within 30 cycles={bool(ex['actual_removal_30c'])}. Main factors: {factors}."
+        )
     lines += ["", "### Global drivers (gradient boosting, permutation importance on validation)", "",
               "| Feature | Drop in PR-AUC when shuffled |", "|---|---|"]
     for item in summary["global_importance_gradient_boosting"]:
@@ -114,6 +121,5 @@ def render_report(summary: dict[str, Any], results: dict[str, dict[str, Any]], b
         "- Alerts are counted per snapshot. Operations should confirm that this matches their definition of an active component.",
         "- The synthetic signal is much cleaner than real wear data. Recall near 0.97 is an upper bound for this generator, not a forecast for a real fleet.",
         "- An earlier run without a margin gave 5.02 alerts per 100 on test, over the limit of 5, because the groups differ. The threshold is now chosen against a validation budget of 4.5 (safety margin 0.5). This margin was added after seeing that overshoot, so it is a design choice made on the test outcome; a pre-registered margin would be cleaner.",
-        "- Gradient boosting has no exact per-alert explanation here. SHAP would be the next step.",
     ]
     return "\n".join(lines) + "\n"

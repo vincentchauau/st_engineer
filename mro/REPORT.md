@@ -62,6 +62,14 @@ Alerts per 100 = 100 × flagged rows / evaluated rows. The threshold is chosen o
 - `AC330-HYD2-g0` (AC330) at cycle 1035: risk 0.999, flagged=True, actual removal within 30 cycles=True. Main factors: vibration_mean_past (+21.59), egt_margin (+4.34), vibration_rms (+2.80).
 - `AC175-BLE3-g2` (AC175) at cycle 3335: risk 0.999, flagged=True, actual removal within 30 cycles=True. Main factors: vibration_mean_past (+21.59), egt_margin (+4.88), vibration_rms (+2.81).
 
+### Per-prediction (gradient boosting, SHAP, test set)
+
+- `AC063-FUE0-g1` (AC063) at cycle 2506: risk 0.998, flagged=True, actual removal within 30 cycles=True. Main factors: vibration_mean_past (+13.18), cycles_since_install (+1.99), egt_margin (+1.86).
+- `AC110-FUE0-g1` (AC110) at cycle 2501: risk 0.998, flagged=True, actual removal within 30 cycles=True. Main factors: vibration_mean_past (+12.75), cycles_since_install (+1.86), egt_margin (+1.75).
+- `AC288-APU1-g1` (AC288) at cycle 2369: risk 0.997, flagged=True, actual removal within 30 cycles=True. Main factors: vibration_mean_past (+13.03), cycles_since_install (+1.99), egt_margin (+1.02).
+- `AC330-HYD2-g0` (AC330) at cycle 1035: risk 0.997, flagged=True, actual removal within 30 cycles=True. Main factors: vibration_mean_past (+13.03), cycles_since_install (+1.80), egt_margin (+1.19).
+- `AC175-BLE3-g2` (AC175) at cycle 3335: risk 0.997, flagged=True, actual removal within 30 cycles=True. Main factors: vibration_mean_past (+12.50), cycles_since_install (+1.98), egt_margin (+1.90).
+
 ### Global drivers (gradient boosting, permutation importance on validation)
 
 | Feature | Drop in PR-AUC when shuffled |
@@ -113,4 +121,3 @@ Alerts per 100 = 100 × flagged rows / evaluated rows. The threshold is chosen o
 - Alerts are counted per snapshot. Operations should confirm that this matches their definition of an active component.
 - The synthetic signal is much cleaner than real wear data. Recall near 0.97 is an upper bound for this generator, not a forecast for a real fleet.
 - An earlier run without a margin gave 5.02 alerts per 100 on test, over the limit of 5, because the groups differ. The threshold is now chosen against a validation budget of 4.5 (safety margin 0.5). This margin was added after seeing that overshoot, so it is a design choice made on the test outcome; a pre-registered margin would be cleaner.
-- Gradient boosting has no exact per-alert explanation here. SHAP would be the next step.
