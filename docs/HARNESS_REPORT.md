@@ -45,7 +45,9 @@ The current implementation keeps runs in memory. The proposed production schema 
 | `MAX_STEPS` | `8` | Max LLM decisions per run |
 | `RUN_TIMEOUT_MS` | `60000` | Max active run time (approval wait excluded) |
 | `TOOL_TIMEOUT_MS` | `5000` | Per tool call |
-| `MAX_TOOL_RETRIES` | `2` | Retries for retryable tool failures |
+| `MAX_TOOL_RETRIES` | `2` | Retries for retryable tool failures (tools that need approval are never retried) |
+| `MAX_RUNS` | `1000` | Runs kept in memory; oldest finished run evicted; HTTP 503 when all are active |
+| `MAX_TOOL_WORKERS` | `8` | Size of the shared, bounded tool thread pool |
 | `MAX_LLM_ATTEMPTS` | `3` | Attempts per decision |
 | `RETRY_BASE_DELAY_MS` | `200` | Backoff base |
 | `PORT` | `3000` | HTTP port |

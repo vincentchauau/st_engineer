@@ -1,9 +1,13 @@
-"""Runs one tool call: validates input, enforces a timeout, validates output, retries transient failures."""
+"""Runs one tool call: validates input, enforces a timeout, validates output, retries transient failures.
+
+Tools run on a shared, bounded thread pool. A timed-out tool cannot be killed in Python, so it keeps
+its worker until it returns. The bounded pool caps how many such threads can pile up.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Executor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass
 from typing import Any
@@ -18,6 +22,7 @@ class RunOptions:
     max_retries: int
     retry_base_delay_s: float
     sleep: Callable[[float], None]
+    executor: Executor
     on_retry: Callable[[int, dict[str, Any]], None] | None = None
 
 
@@ -31,16 +36,14 @@ def describe_error(error: BaseException) -> dict[str, Any]:
     }
 
 
-def _call_with_timeout(fn: Callable[[dict[str, Any]], Any], args: dict[str, Any], timeout_s: float) -> Any:
-    executor = ThreadPoolExecutor(max_workers=1)
-    future = executor.submit(fn, args)
+def _call_with_timeout(fn: Callable[[dict[str, Any]], Any], args: dict[str, Any],
+                       options: RunOptions) -> Any:
+    future = options.executor.submit(fn, args)
     try:
-        return future.result(timeout=timeout_s)
+        return future.result(timeout=options.tool_timeout_s)
     except FutureTimeout as exc:
-        # The worker thread cannot be killed; we stop waiting for it.
-        raise ToolError("TIMEOUT", f"Tool did not finish within {timeout_s} s", retryable=True) from exc
-    finally:
-        executor.shutdown(wait=False, cancel_futures=True)
+        future.cancel()  # no effect if already running; we stop waiting for it
+        raise ToolError("TIMEOUT", f"Tool did not finish within {options.tool_timeout_s} s", retryable=True) from exc
 
 
 def _failure(code: str, message: str, attempts: int) -> dict[str, Any]:
@@ -57,7 +60,7 @@ def run_tool(tool: ToolSpec, args: dict[str, Any], options: RunOptions) -> dict[
     while True:
         attempt += 1
         try:
-            data = _call_with_timeout(tool.execute, args, options.tool_timeout_s)
+            data = _call_with_timeout(tool.execute, args, options)
         except Exception as error:  # tool code is untrusted; any failure becomes an observation
             described = describe_error(error)
             if described["retryable"] and attempt <= options.max_retries:

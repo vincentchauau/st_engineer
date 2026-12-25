@@ -1,26 +1,34 @@
 """The agent harness: runs the LLM <-> tool loop, enforces limits, and holds approvals.
 
 The LLM proposes actions; the harness decides what actually runs.
+
+Concurrency: each run has its own lock, so a slow run does not block other runs. The registry
+lock protects the run table only. Reads (get_run) do not wait for a running loop.
 """
 
 from __future__ import annotations
 
 import copy
 import json
+import threading
 import time
 import uuid
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
 from harness.config import Config
-from harness.errors import ConflictError, NotFoundError, ValidationError
+from harness.errors import CapacityError, ConflictError, NotFoundError, ValidationError
+from harness.llm import LlmUnavailableError
 from harness.protocol import MalformedResponseError, build_system_prompt, parse_decision
 from harness.tool_runner import RunOptions, run_tool
 from harness.tools.spec import ToolSpec
 from harness.tracer import Tracer
 from harness.validate import validate_against
+
+FINISHED_STATUSES = ("completed", "failed")
 
 
 class LlmClient(Protocol):
@@ -51,6 +59,7 @@ class Run:
     trace: list[dict[str, Any]] = field(default_factory=list)
     created_at: str = ""
     finished_at: str | None = None
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
 
 def _now() -> str:
@@ -72,6 +81,8 @@ class AgentHarness:
         self._tracer = tracer or Tracer(config.trace_dir)
         self._sleep = sleep
         self._runs: dict[str, Run] = {}
+        self._registry_lock = threading.Lock()
+        self._executor = ThreadPoolExecutor(max_workers=config.max_tool_workers, thread_name_prefix="tool")
         self._system_prompt = build_system_prompt(self._tools)
 
     # ----- public API -------------------------------------------------
@@ -86,10 +97,13 @@ class AgentHarness:
             ],
             created_at=_now(),
         )
-        self._runs[run.id] = run
-        self._tracer.record(run, "run_started", 0, {"objective": objective})
-        self._drive(run)
-        return snapshot(run)
+        with self._registry_lock:
+            self._make_room()
+            self._runs[run.id] = run
+        with run.lock:
+            self._tracer.record(run, "run_started", 0, {"objective": objective})
+            self._drive(run)
+            return snapshot(run)
 
     def get_run(self, run_id: str) -> dict[str, Any]:
         return snapshot(self._require_run(run_id))
@@ -98,25 +112,37 @@ class AgentHarness:
         if decision not in ("approve", "reject"):
             raise ValidationError('decision must be "approve" or "reject"')
         run = self._require_run(run_id)
-        approval = self._find_pending_approval(run, approval_id)
-        approval.status = "approved" if decision == "approve" else "rejected"
-        approval.decided_at = _now()
-        run.status = "running"
-        self._tracer.record(run, "approval_decided", run.step, {"approvalId": approval_id, "decision": approval.status})
+        with run.lock:
+            approval = self._find_pending_approval(run, approval_id)
+            approval.status = "approved" if decision == "approve" else "rejected"
+            approval.decided_at = _now()
+            run.status = "running"
+            self._tracer.record(run, "approval_decided", run.step, {"approvalId": approval_id, "decision": approval.status})
 
-        if approval.status == "approved":
-            observation = self._execute_approved(run, approval)
-        else:
-            observation = {"ok": False, "error": {"code": "APPROVAL_REJECTED", "message": "A human rejected this action", "retryable": False}}
-        self._add_observation(run, approval.tool, observation)
+            if approval.status == "approved":
+                observation = self._execute_approved(run, approval)
+            else:
+                observation = {"ok": False, "error": {"code": "APPROVAL_REJECTED", "message": "A human rejected this action", "retryable": False}}
+            self._add_observation(run, approval.tool, observation)
 
-        self._drive(run)
-        return snapshot(run)
+            self._drive(run)
+            return snapshot(run)
 
-    # ----- lookup -----------------------------------------------------
+    # ----- run table --------------------------------------------------
+
+    def _make_room(self) -> None:
+        """Evict the oldest finished run when the table is full. Refuse if every run is still active."""
+        if len(self._runs) < self._config.max_runs:
+            return
+        for run_id, run in list(self._runs.items()):
+            if run.status in FINISHED_STATUSES:
+                del self._runs[run_id]
+                return
+        raise CapacityError("Too many active runs; try again later")
 
     def _require_run(self, run_id: str) -> Run:
-        run = self._runs.get(run_id)
+        with self._registry_lock:
+            run = self._runs.get(run_id)
         if run is None:
             raise NotFoundError(f"Run {run_id} not found")
         return run
@@ -132,12 +158,16 @@ class AgentHarness:
 
     # ----- loop -------------------------------------------------------
 
-    def _run_options(self, run: Run) -> RunOptions:
+    def _run_options(self, run: Run, tool: ToolSpec) -> RunOptions:
+        # Tools that change external state are never retried: a timed-out call may still
+        # complete in the background, and a retry would then duplicate the action.
+        retries = 0 if tool.requires_approval else self._config.max_tool_retries
         return RunOptions(
             tool_timeout_s=self._config.tool_timeout_s,
-            max_retries=self._config.max_tool_retries,
+            max_retries=retries,
             retry_base_delay_s=self._config.retry_base_delay_s,
             sleep=self._sleep,
+            executor=self._executor,
             on_retry=lambda attempt, error: self._tracer.record(
                 run, "tool_retry", run.step, {"attempt": attempt, "error": error}
             ),
@@ -191,18 +221,24 @@ class AgentHarness:
         return None
 
     def _call_llm(self, run: Run, attempt: int) -> str | None:
-        """Return the raw reply, or None when the call failed (run is finished or will be retried)."""
+        """Return the raw reply, or None when the call failed (run is finished or will be retried).
+
+        Only LlmUnavailableError is treated as a provider failure. Any other exception is a bug:
+        the run is marked failed, and the exception is re-raised so it is not hidden.
+        """
         self._tracer.record(run, "llm_request", run.step, {"attempt": attempt, "messageCount": len(run.messages)})
         try:
             raw = self._llm.complete(list(run.messages))
-        except Exception as error:  # provider errors must never crash the harness
-            retryable = bool(getattr(error, "retryable", False))
-            self._tracer.record(run, "llm_error", run.step, {"message": str(error), "retryable": retryable, "attempt": attempt})
-            if retryable and attempt < self._config.max_llm_attempts:
+        except LlmUnavailableError as error:
+            self._tracer.record(run, "llm_error", run.step, {"message": str(error), "retryable": error.retryable, "attempt": attempt})
+            if error.retryable and attempt < self._config.max_llm_attempts:
                 self._sleep(self._config.retry_base_delay_s * 2 ** (attempt - 1))
                 return None
             self._finish(run, "failed", "llm_unavailable")
             return None
+        except Exception:
+            self._finish(run, "failed", "internal_error")
+            raise
         self._tracer.record(run, "llm_response", run.step, {"raw": raw})
         return raw
 
@@ -220,12 +256,13 @@ class AgentHarness:
         if tool.requires_approval:
             self._request_approval(run, tool, decision["input"])
             return
-        result = run_tool(tool, decision["input"], self._run_options(run))
+        result = run_tool(tool, decision["input"], self._run_options(run, tool))
         self._record_tool_result(run, tool.name, result)
         self._add_observation(run, tool.name, _outcome(result))
 
     def _execute_approved(self, run: Run, approval: Approval) -> dict[str, Any]:
-        result = run_tool(self._tools[approval.tool], approval.input, self._run_options(run))
+        tool = self._tools[approval.tool]
+        result = run_tool(tool, approval.input, self._run_options(run, tool))
         self._record_tool_result(run, approval.tool, result)
         return _outcome(result)
 
@@ -270,7 +307,7 @@ def _outcome(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def snapshot(run: Run) -> dict[str, Any]:
-    """Plain, JSON-safe copy of a run for API responses."""
+    """Plain, JSON-safe copy of a run for API responses. The system prompt is not included."""
     pending = next((a for a in run.approvals if a.status == "pending"), None)
     return {
         "id": run.id,
@@ -281,7 +318,7 @@ def snapshot(run: Run) -> dict[str, Any]:
         "failureReason": run.failure_reason,
         "pendingApproval": _approval_dict(pending) if run.status == "awaiting_approval" and pending else None,
         "approvals": [_approval_dict(a) for a in run.approvals],
-        "messages": copy.deepcopy(run.messages),
+        "messages": [copy.deepcopy(m) for m in run.messages if m["role"] != "system"],
         "trace": copy.deepcopy(run.trace),
         "createdAt": run.created_at,
         "finishedAt": run.finished_at,

@@ -29,7 +29,7 @@ from mro.data_gen import generate_dataset
 from mro.evaluation import select_threshold, summarize
 from mro.explain import permutation_top_features, shap_top_factors, top_factors
 from mro.features import HISTORY_WINDOW_CANDIDATES, add_history_features
-from mro.models import build_logistic, build_gradient_boosting, risk_scores
+from mro.models import build_gradient_boosting, build_logistic, risk_scores
 from mro.monitoring import drift_report
 from mro.prepare import FittedPreprocessor, fit_preprocessor, positive_rate
 from mro.splitting import Splits, assert_group_disjoint, group_split
@@ -93,7 +93,6 @@ def run() -> dict[str, Any]:
         }
 
     best_name = max(results, key=lambda n: results[n]["validation_pr_auc"])
-    best = results[best_name]
     summary = {
         "data": {
             "rows": len(raw),
@@ -113,11 +112,12 @@ def run() -> dict[str, Any]:
         "history_window": {"selected": window, "validation_pr_auc_by_window": {str(k): round(v, 4) for k, v in window_scores.items()}},
         "best_model": best_name,
         "models": {n: {k: v for k, v in r.items() if k != "test_scores"} for n, r in results.items()},
-        "examples": _example_alerts(models["logistic_regression"], splits.test, x["test"],
-                                    results["logistic_regression"]["test_scores"],
-                                    results["logistic_regression"]["threshold_selection"]["threshold"],
-                                    prep.feature_names),
-        "examples_gradient_boosting": _example_shap_alerts(
+        "examples": _logistic_examples(
+            models["logistic_regression"], splits.test, x["test"],
+            results["logistic_regression"]["test_scores"],
+            results["logistic_regression"]["threshold_selection"]["threshold"],
+            prep.feature_names),
+        "examples_gradient_boosting": _shap_examples(
             models["gradient_boosting"], splits.test, x["test"],
             results["gradient_boosting"]["test_scores"],
             results["gradient_boosting"]["threshold_selection"]["threshold"],
@@ -130,32 +130,9 @@ def run() -> dict[str, Any]:
     return summary
 
 
-def _example_alerts(model: Any, test: pd.DataFrame, x_test: np.ndarray,
-                    scores: np.ndarray, threshold: float | None,
-                    feature_names: tuple[str, ...], n: int = 5) -> list[dict[str, Any]]:
-    """Top-scoring test rows with their main risk factors (logistic explanation)."""
-    order = np.argsort(scores)[::-1][:n]
-    examples = []
-    for index in order:
-        factors = top_factors(model, x_test[index], feature_names)
-        examples.append({
-            "component_id": str(test.iloc[index]["component_id"]),
-            "aircraft_id": str(test.iloc[index]["aircraft_id"]),
-            "cycle": int(test.iloc[index]["cycle"]),
-            "risk_score": round(float(scores[index]), 4),
-            "flagged": bool(scores[index] >= (threshold or 0.0)),
-            "actual_removal_30c": int(test.iloc[index][TARGET]),
-            "top_factors": [{"feature": f, "log_odds_contribution": round(c, 3)} for f, c in factors],
-        })
-    return examples
-
-
-def _example_shap_alerts(model: Any, test: pd.DataFrame, x_test: np.ndarray,
-                         scores: np.ndarray, threshold: float | None,
-                         feature_names: tuple[str, ...], n: int = 5) -> list[dict[str, Any]]:
-    """Top-scoring test rows explained with SHAP (gradient boosting)."""
-    order = np.argsort(scores)[::-1][:n]
-    factors = shap_top_factors(model, x_test[order], feature_names)
+def _example_rows(test: pd.DataFrame, scores: np.ndarray, threshold: float | None,
+                  order: np.ndarray, factors: list[list[tuple[str, float]]]) -> list[dict[str, Any]]:
+    """One explained example per selected test row, in the order given."""
     return [
         {
             "component_id": str(test.iloc[index]["component_id"]),
@@ -168,6 +145,26 @@ def _example_shap_alerts(model: Any, test: pd.DataFrame, x_test: np.ndarray,
         }
         for index, row in zip(order, factors)
     ]
+
+
+def _top_rows(scores: np.ndarray, n: int = 5) -> np.ndarray:
+    return np.argsort(scores)[::-1][:n]
+
+
+def _logistic_examples(model: Any, test: pd.DataFrame, x_test: np.ndarray, scores: np.ndarray,
+                       threshold: float | None, feature_names: tuple[str, ...]) -> list[dict[str, Any]]:
+    """Top-scoring test rows explained exactly by the logistic coefficients."""
+    order = _top_rows(scores)
+    factors = [top_factors(model, x_test[index], feature_names) for index in order]
+    return _example_rows(test, scores, threshold, order, factors)
+
+
+def _shap_examples(model: Any, test: pd.DataFrame, x_test: np.ndarray, scores: np.ndarray,
+                   threshold: float | None, feature_names: tuple[str, ...]) -> list[dict[str, Any]]:
+    """Top-scoring test rows explained with SHAP (gradient boosting)."""
+    order = _top_rows(scores)
+    factors = shap_top_factors(model, x_test[order], feature_names)
+    return _example_rows(test, scores, threshold, order, factors)
 
 
 def _write_outputs(summary: dict[str, Any], results: dict[str, dict[str, Any]], best_name: str) -> None:

@@ -23,6 +23,8 @@ class Config:
     retry_base_delay_s: float
     port: int
     trace_dir: str
+    max_runs: int
+    max_tool_workers: int
 
 
 def _int(env: Mapping[str, str], key: str, default: str, minimum: int) -> int:
@@ -55,4 +57,6 @@ def load_config(env: Mapping[str, str]) -> Config:
         retry_base_delay_s=_int(env, "RETRY_BASE_DELAY_MS", "200", 0) / 1000,
         port=_int(env, "PORT", "3000", 0),
         trace_dir=env.get("TRACE_DIR", ""),
+        max_runs=_int(env, "MAX_RUNS", "1000", 1),
+        max_tool_workers=_int(env, "MAX_TOOL_WORKERS", "8", 1),
     )

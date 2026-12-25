@@ -33,9 +33,19 @@ def _type_matches(expected: str, actual: str) -> bool:
     return expected == actual
 
 
+def _enum_matches(value: Any, allowed: list[Any]) -> bool:
+    # Python treats True == 1, so compare booleans with booleans explicitly.
+    for option in allowed:
+        if isinstance(value, bool) != isinstance(option, bool):
+            continue
+        if value == option:
+            return True
+    return False
+
+
 def _check_scalar(schema: dict[str, Any], value: Any, path: str) -> list[str]:
     errors: list[str] = []
-    if "enum" in schema and value not in schema["enum"]:
+    if "enum" in schema and not _enum_matches(value, schema["enum"]):
         errors.append(f"{path} must be one of {', '.join(map(str, schema['enum']))}")
     if isinstance(value, str):
         if "minLength" in schema and len(value) < schema["minLength"]:

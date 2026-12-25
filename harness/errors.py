@@ -25,3 +25,8 @@ class ConflictError(HarnessError):
 class ValidationError(HarnessError):
     status = 400
     code = "VALIDATION_ERROR"
+
+
+class CapacityError(HarnessError):
+    status = 503
+    code = "CAPACITY"

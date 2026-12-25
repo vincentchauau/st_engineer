@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
 
@@ -14,6 +15,7 @@ class OpenAiLlm:
     def __init__(self, api_key: str, base_url: str, model: str, timeout_s: float) -> None:
         if not api_key:
             raise ValueError("OPENAI_API_KEY is required when LLM_PROVIDER=openai")
+        _require_secure_url(base_url)
         self._api_key = api_key
         self._url = f"{base_url.rstrip('/')}/chat/completions"
         self._model = model
@@ -58,3 +60,16 @@ def _to_chat_message(message: dict[str, str]) -> dict[str, str]:
     if message["role"] == "tool":
         return {"role": "user", "content": f"Tool observation: {message['content']}"}
     return {"role": message["role"], "content": message["content"]}
+
+
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def _require_secure_url(base_url: str) -> None:
+    """The API key travels in a header, so plain http is allowed only for a local endpoint."""
+    parts = urllib.parse.urlsplit(base_url)
+    if parts.scheme == "https":
+        return
+    if parts.scheme == "http" and parts.hostname in _LOCAL_HOSTS:
+        return
+    raise ValueError("LLM_BASE_URL must use https (plain http is allowed only for localhost)")

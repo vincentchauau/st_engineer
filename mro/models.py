@@ -29,17 +29,6 @@ def build_gradient_boosting() -> HistGradientBoostingClassifier:
     )
 
 
-def train_models(x_train: np.ndarray, y_train: np.ndarray) -> dict[str, object]:
-    """Fit every candidate on the training period and return them by name."""
-    models = {
-        "logistic_regression": build_logistic(),
-        "gradient_boosting": build_gradient_boosting(),
-    }
-    for model in models.values():
-        model.fit(x_train, y_train)
-    return models
-
-
 def risk_scores(model: object, x: np.ndarray) -> np.ndarray:
     """Probability of removal within the horizon, one value per row."""
     return model.predict_proba(x)[:, 1]

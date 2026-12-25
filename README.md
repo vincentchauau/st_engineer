@@ -65,6 +65,8 @@ curl -s -X POST localhost:3000/runs/<runId>/approvals/apr_1 \
 | `RETRY_BASE_DELAY_MS` | `200` | Base of exponential backoff |
 | `PORT` | `3000` | HTTP port |
 | `TRACE_DIR` | — | If set, each run's events are appended to `<TRACE_DIR>/<runId>.jsonl` |
+| `MAX_RUNS` | `1000` | Runs kept in memory. The oldest finished run is evicted; when every run is active, new runs get HTTP 503 |
+| `MAX_TOOL_WORKERS` | `8` | Size of the shared pool that runs tools. Timed-out tools keep their worker until they return |
 
 ### Design
 
@@ -109,10 +111,10 @@ tests/test_harness_*.py   tools, agent loop, HTTP API
 
 ### Limitations
 
-- In-memory run store: runs are lost on restart and are not shared across processes.
+- In-memory run store: runs are lost on restart and are not shared across processes. The table is capped by `MAX_RUNS`.
 - No authentication on the HTTP API; anyone who can reach it can approve incidents.
 - Approval is a single yes/no with no identity or audit beyond the trace.
-- Timed-out tools keep running in the background thread; Python cannot kill them.
+- Timed-out tools keep their worker thread until they return. The pool is bounded by `MAX_TOOL_WORKERS`, so this cannot grow without limit, but a hung tool still holds a worker.
 - The LLM contract is JSON in text; native tool calling would be more reliable.
 - `create_incident` is not idempotent. A timed-out call may have created an incident, and a retry could duplicate it.
 - Mock data only; no public HuggingFace dataset was published.

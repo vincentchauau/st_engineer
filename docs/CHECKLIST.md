@@ -12,7 +12,7 @@
 | 4.6 | Step and time limits | ✅ | `MAX_STEPS`, `RUN_TIMEOUT_MS`; tests |
 | 4.7 | Approval before `create_incident` | ✅ | Harness-enforced; approved run uses stored input |
 | 4.8 | Logs or traces per execution | ✅ | Trace on run; JSONL when `TRACE_DIR` is set |
-| 4.9 | Tests: success, tool failure, approval, limits | ✅ | `tests/test_harness_*.py` (30 tests) |
+| 4.9 | Tests: success, tool failure, approval, limits | ✅ | `tests/test_harness_*.py`, `tests/test_hardening.py`, `tests/test_review_followups.py` (51 tests) |
 | 4.10 | Three mock tools | ✅ | `harness/tools/mock_tools.py` |
 | 4.11 | Instructions to run and test | ✅ | `README.md`, `docs/HARNESS_REPORT.md` |
 | 4.12 | Report: approach, DB design, stack, env vars, limitations, future work | ✅ | `docs/HARNESS_REPORT.md` |
@@ -50,7 +50,7 @@
 | S.6 | Section 5 documentation: approach, results, design, limitations | ✅ | `mro/REPORT.md`; slides |
 | S.7 | Section 5 code (GitHub link) | ✅ | Same repo as S.4 |
 | S.8 | Section 5 mock dataset (HuggingFace public link) | ✅ | Same dataset as S.5 |
-| S.9 | Slide or report link (Canva optional) | ⚠️ | `slides/st_engineer_slides.pptx`, opens anonymously via GitHub. Layout not visually checked. Canva not created |
+| S.9 | Slide or report link (Canva optional) | ⚠️ | `slides/st_engineer_slides.pptx`, opens anonymously via GitHub. `slides/build_deck.py` runs an automatic layout check (estimated text height and table height against the slide bottom, with font shrinking) and reports no overflow. This is an estimate: the slides were not rendered and inspected visually, because no renderer is installed. Canva not created |
 | S.10 | Coding answers: paste code snippets into the form | ❌ | Needs you; code snippets can be prepared on request |
 | S.11 | All links viewable without login | ✅ | Checked anonymously for repo, dataset and slide |
 | S.12 | Submit within 72 hours of receiving the test | ⚠️ | Receipt date unknown; you need to check |

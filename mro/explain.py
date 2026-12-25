@@ -1,9 +1,9 @@
 """Explanations for high-risk predictions.
 
-For the logistic model, each feature's contribution to the log-odds is exactly
-coefficient x standardized value, so explanations are faithful to the model.
-Gradient boosting has no such decomposition here; its global drivers are reported
-via permutation importance in the pipeline report instead.
+Logistic regression: each feature's contribution to the log-odds is exactly
+coefficient x standardized value, so these explanations are exact.
+Gradient boosting: per-row contributions come from SHAP (TreeExplainer), and
+global drivers come from permutation importance on validation data.
 """
 
 from __future__ import annotations

@@ -119,5 +119,5 @@ Alerts per 100 = 100 × flagged rows / evaluated rows. The threshold is chosen o
 - The test set has few aircraft and positives, so recall estimates have wide confidence intervals. Repeated group cross-validation would tighten them.
 - The history window was chosen on one split. A nested search would be more rigorous.
 - Alerts are counted per snapshot. Operations should confirm that this matches their definition of an active component.
-- The synthetic signal is much cleaner than real wear data. Recall near 0.97 is an upper bound for this generator, not a forecast for a real fleet.
+- The synthetic signal is much cleaner than real wear data. Test recall of 0.96 is an upper bound for this generator, not a forecast for a real fleet.
 - An earlier run without a margin gave 5.02 alerts per 100 on test, over the limit of 5, because the groups differ. The threshold is now chosen against a validation budget of 4.5 (safety margin 0.5). This margin was added after seeing that overshoot, so it is a design choice made on the test outcome; a pre-registered margin would be cleaner.

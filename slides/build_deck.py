@@ -6,21 +6,41 @@ Numbers come from mro/output/results.json, so the deck matches the last pipeline
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = json.loads((ROOT / "mro" / "output" / "results.json").read_text(encoding="utf-8"))
 OUTPUT = Path(__file__).resolve().parent / "st_engineer_slides.pptx"
 
+SLIDE_BOTTOM_IN = 7.2   # content must end above this line (slide is 7.5 in tall)
+MIN_FONT_PT = 12
+AVG_CHAR_EM = 0.52      # average glyph width as a fraction of the font size
+LINE_SPACING = 1.2
+WARNINGS: list[str] = []
+
 DARK = RGBColor(0x1F, 0x2A, 0x44)
 ACCENT = RGBColor(0x2E, 0x86, 0xAB)
 GREY = RGBColor(0x55, 0x55, 0x55)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+
+
+def _lines_needed(text: str, width_in: float, size_pt: float) -> int:
+    chars_per_line = max(1, int(width_in * 72 / (size_pt * AVG_CHAR_EM)))
+    return max(1, math.ceil(len(text) / chars_per_line))
+
+
+def _paragraph_height_in(text: str, width_in: float, size_pt: float, space_after_pt: float = 0) -> float:
+    return _lines_needed(text, width_in, size_pt) * size_pt * LINE_SPACING / 72 + space_after_pt / 72
+
+
+def _check_bottom(name: str, top_in: float, height_in: float) -> None:
+    if top_in + height_in > SLIDE_BOTTOM_IN:
+        WARNINGS.append(f"{name}: ends at {top_in + height_in:.2f} in (limit {SLIDE_BOTTOM_IN})")
 
 
 def _text(slide, left, top, width, height, text, size=18, bold=False, color=GREY, align=None):
@@ -34,6 +54,7 @@ def _text(slide, left, top, width, height, text, size=18, bold=False, color=GREY
     paragraph.font.color.rgb = color
     if align:
         paragraph.alignment = align
+    _check_bottom(f"text '{text[:30]}'", top, _paragraph_height_in(text, width, size))
     return box
 
 
@@ -49,8 +70,29 @@ def _slide(prs, title, subtitle=None):
     return slide
 
 
+BULLET_WIDTH_IN = 12.0
+
+
+def _bullet_height(items: list[str], size: int) -> float:
+    total = 0.0
+    for item in items:
+        level = 1 if item.startswith("  ") else 0
+        text = ("– " if level else "• ") + item.strip()
+        total += _paragraph_height_in(text, BULLET_WIDTH_IN, size - 2 * level, space_after_pt=8)
+    return total
+
+
+def _fit_size(items: list[str], top: float, size: int) -> int:
+    """Shrink the font until the bullets end above the slide bottom (never below MIN_FONT_PT)."""
+    available = SLIDE_BOTTOM_IN - top
+    while size > MIN_FONT_PT and _bullet_height(items, size) > available:
+        size -= 1
+    return size
+
+
 def _bullets(slide, items, top=1.8, size=18):
-    box = slide.shapes.add_textbox(Inches(0.6), Inches(top), Inches(12.0), Inches(5.2))
+    size = _fit_size(items, top, size)
+    box = slide.shapes.add_textbox(Inches(0.6), Inches(top), Inches(BULLET_WIDTH_IN), Inches(5.2))
     frame = box.text_frame
     frame.word_wrap = True
     for index, item in enumerate(items):
@@ -61,6 +103,7 @@ def _bullets(slide, items, top=1.8, size=18):
         paragraph.font.color.rgb = GREY
         paragraph.level = level
         paragraph.space_after = Pt(8)
+    _check_bottom("bullets", top, _bullet_height(items, size))
 
 
 def _table(slide, rows, top=1.9, col_widths=None, size=14):
@@ -77,6 +120,17 @@ def _table(slide, rows, top=1.9, col_widths=None, size=14):
     if col_widths:
         for index, width in enumerate(col_widths):
             table.columns[index].width = Inches(width)
+    _check_bottom("table", top, _table_height(rows, col_widths, size))
+
+
+def _table_height(rows, col_widths, size) -> float:
+    """Estimated table height: each row is as tall as its most-wrapped cell, plus cell margins."""
+    widths = col_widths or [12.0 / len(rows[0])] * len(rows[0])
+    height = 0.0
+    for row in rows:
+        lines = max(_lines_needed(str(cell), width, size) for cell, width in zip(row, widths))
+        height += lines * size * LINE_SPACING / 72 + 0.1
+    return height
 
 
 def build() -> Path:
@@ -250,6 +304,12 @@ def build() -> Path:
     ], col_widths=[8.5, 3.5], size=16)
 
     prs.save(OUTPUT)
+    if WARNINGS:
+        print("Layout warnings:")
+        for warning in WARNINGS:
+            print("  -", warning)
+    else:
+        print("Layout check: no element is estimated to pass the slide bottom.")
     return OUTPUT
 
 

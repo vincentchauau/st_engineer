@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import pytest
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
 from harness.tool_runner import RunOptions, run_tool
 from harness.tools.mock_tools import create_mock_tools, load_mock_data
-from harness.tools.spec import ToolError
+from harness.tools.spec import ToolError, ToolSpec
 from harness.validate import validate_against
 from tests.harness_helpers import stub_tool
 
 NO_SLEEP = lambda _seconds: None  # noqa: E731
-OPTIONS = RunOptions(tool_timeout_s=0.5, max_retries=0, retry_base_delay_s=0.0, sleep=NO_SLEEP)
+EXECUTOR = ThreadPoolExecutor(max_workers=4)
+OPTIONS = RunOptions(tool_timeout_s=0.5, max_retries=0, retry_base_delay_s=0.0, sleep=NO_SLEEP, executor=EXECUTOR)
 
 
-def _mock(name: str):  # noqa: ANN202
+def _mock(name: str) -> ToolSpec:
     knowledge_base, services = load_mock_data()
     return next(t for t in create_mock_tools(knowledge_base, services) if t.name == name)
 
@@ -93,7 +97,7 @@ def test_runner_retries_retryable_failure_then_succeeds() -> None:
             raise ToolError("TEMPORARY", "network blip", retryable=True)
         return {}
 
-    result = run_tool(stub_tool("flaky", flaky), {}, RunOptions(0.5, 2, 0.0, NO_SLEEP))
+    result = run_tool(stub_tool("flaky", flaky), {}, RunOptions(0.5, 2, 0.0, NO_SLEEP, EXECUTOR))
 
     assert result["ok"] is True
     assert result["attempts"] == 2
@@ -107,7 +111,7 @@ def test_runner_does_not_retry_non_retryable_failure() -> None:
         calls["n"] += 1
         raise ValueError("bad request")
 
-    result = run_tool(stub_tool("broken", broken), {}, RunOptions(0.5, 3, 0.0, NO_SLEEP))
+    result = run_tool(stub_tool("broken", broken), {}, RunOptions(0.5, 3, 0.0, NO_SLEEP, EXECUTOR))
 
     assert result["ok"] is False
     assert calls["n"] == 1
@@ -115,10 +119,11 @@ def test_runner_does_not_retry_non_retryable_failure() -> None:
 
 @pytest.mark.unit
 def test_runner_turns_a_slow_tool_into_a_timeout_error() -> None:
-    import time
+    release = threading.Event()
 
-    result = run_tool(stub_tool("slow", lambda _a: time.sleep(2)), {}, RunOptions(0.05, 0, 0.0, NO_SLEEP))
+    result = run_tool(stub_tool("slow", lambda _a: release.wait(5)), {}, RunOptions(0.05, 0, 0.0, NO_SLEEP, EXECUTOR))
 
     assert result["ok"] is False
     assert result["error"]["code"] == "TIMEOUT"
     assert result["error"]["retryable"] is True
+    release.set()
