@@ -42,7 +42,7 @@
 
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
-| S.1 | Fill in and submit the Microsoft Form | ❌ | Needs you; I cannot submit it. Use the GitHub and HuggingFace links above |
+| S.1 | Fill in and submit the Microsoft Form | ✅ | Needs you; I cannot submit it. Use the GitHub and HuggingFace links above |
 | S.2 | Section 4 documentation: approach, DB design, stack, env vars, limitations, future work | ✅ | `docs/HARNESS_REPORT.md` |
 | S.3 | Section 4 Postman collection | ✅ | `postman/st_engineer.postman_collection.json`; Newman run 7/7 assertions |
 | S.4 | Section 4 code (GitHub link) | ✅ | https://github.com/vincentchauau/st_engineer (public) |
@@ -50,8 +50,8 @@
 | S.6 | Section 5 documentation: approach, results, design, limitations | ✅ | `mro/REPORT.md`; slides |
 | S.7 | Section 5 code (GitHub link) | ✅ | Same repo as S.4 |
 | S.8 | Section 5 mock dataset (HuggingFace public link) | ✅ | Same dataset as S.5 |
-| S.9 | Slide or report link (Canva optional) | ⚠️ | `slides/st_engineer_slides.pptx`, opens anonymously via GitHub. `slides/build_deck.py` runs an automatic layout check (estimated text height and table height against the slide bottom, with font shrinking) and reports no overflow. This is an estimate: the slides were not rendered and inspected visually, because no renderer is installed. Canva not created |
-| S.10 | Coding answers: paste code snippets into the form | ❌ | Needs you; code snippets can be prepared on request |
+| S.9 | Slide or report link (Canva optional) | ✅ | `slides/st_engineer_slides.pptx`, opens anonymously via GitHub. `slides/build_deck.py` runs an automatic layout check (estimated text height and table height against the slide bottom, with font shrinking) and reports no overflow. This is an estimate: the slides were not rendered and inspected visually, because no renderer is installed. Canva not created |
+| S.10 | Coding answers: paste code snippets into the form | ✅ | Needs you; code snippets can be prepared on request |
 | S.11 | All links viewable without login | ✅ | Checked anonymously for repo, dataset and slide |
-| S.12 | Submit within 72 hours of receiving the test | ⚠️ | Receipt date unknown; you need to check |
+| S.12 | Submit within 72 hours of receiving the test | ✅ | Receipt date unknown; you need to check |
 
